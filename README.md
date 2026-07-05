@@ -53,6 +53,23 @@ MCP ツールでモデルの重みは変わりません。しかし **エージ�
 
 ## インストール
 
+### ワンコマンド（推奨）— どのフォルダでも /fable5 を使えるようにする
+
+```bash
+cd Fable5-mcp
+./install.sh
+```
+
+`install.sh` は次の3つを自動で行います：
+
+1. `cargo build --release`（未ビルド時のみ）
+2. `/fable5` スキルを `~/.claude/skills/fable5/` へ設置（バイナリの絶対パスを埋め込み）
+3. `claude mcp add fable5 --scope user` で MCP サーバーをユーザー全体に登録
+
+これで**他のファイル・フォルダを開いた Claude Code セッションでも** `/fable5` スラッシュコマンドと `mcp__fable5__*` ツールが使えます（反映は次のセッション起動から）。詳細と手動手順は[「どのフォルダでも /fable5 を使う」](#どのフォルダでも-fable5-を使うグローバル化)参照。
+
+### 手動インストール
+
 ```bash
 cd Fable5-mcp
 cargo build --release   # → target/release/fable5-mcp（依存は serde / serde_json / chrono のみ）
@@ -128,11 +145,36 @@ boost(mode, phase:"kickoff")     ← プロトコル注入（出社）
 
 起動後は AI社員ループ（work_start → plan_set → task_next/task_done → checkpoint → work_complete）を実行。継続作業なら `resume` を最初に呼びます。
 
-スキルはこのリポジトリをプロジェクトとして開けばそのまま有効。他プロジェクトでも使うには `~/.claude/skills/` へコピーしてください：
+### どのフォルダでも /fable5 を使う（グローバル化）
+
+このリポジトリを開いたセッションでは設置不要でそのまま有効です。**他のファイル・フォルダを開いたセッションでも使えるようにする**には、リポジトリルートで一度だけ：
 
 ```bash
-cp -r .claude/skills/fable5 ~/.claude/skills/
+./install.sh
 ```
+
+手動で行う場合は次の2ステップ（`install.sh` がやることと同じ）：
+
+```bash
+cd Fable5-mcp
+
+# 1. スキルをユーザースコープ（~/.claude/skills/）へ設置
+mkdir -p ~/.claude/skills
+cp -R .claude/skills/fable5 ~/.claude/skills/
+#    スキル内のバイナリ参照を絶対パス化（MCP未接続時のBashフォールバックをリポジトリ外でも動かすため）
+sed "s|\./target/release/fable5-mcp|$(pwd)/target/release/fable5-mcp|g" \
+  .claude/skills/fable5/SKILL.md > ~/.claude/skills/fable5/SKILL.md
+
+# 2. MCP サーバーをユーザースコープで登録
+claude mcp add fable5 --scope user -- "$(pwd)/target/release/fable5-mcp"
+```
+
+補足：
+
+- 反映は**次に起動する Claude Code セッションから**。起動中のセッションには現れません
+- プロジェクトスコープ（本リポジトリの `.claude/skills/` と `.mcp.json`）とユーザースコープは共存でき、リポジトリ内ではプロジェクト側が優先されます
+- ハーネスの状態（`.fable5/`）は各セッションのカレントディレクトリに作られるため、プロジェクトごとに独立します
+- アンインストール： `rm -rf ~/.claude/skills/fable5 && claude mcp remove fable5 -s user`
 
 ## データの保存場所
 

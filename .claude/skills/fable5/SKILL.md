@@ -21,9 +21,9 @@ as the skill arguments — treat it as the mission.
 
    ```bash
    BIN=${FABLE5_BIN:-./target/release/fable5-mcp}
-   f5() { printf '%s\n' \
+   f5() { a=${2-}; [ -n "$a" ] || a='{}'; printf '%s\n' \
      '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}' \
-     "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"$1\",\"arguments\":${2:-{}}}}" \
+     "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"$1\",\"arguments\":$a}}" \
      | "$BIN" 2>/dev/null | tail -1; }
    f5 boost '{"mode":"coding","phase":"kickoff"}'
    ```
