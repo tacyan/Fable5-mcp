@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "fable5": {
+      "type": "stdio",
+      "command": "./target/release/fable5-mcp",
+      "args": [],
+      "env": {}
+    }
+  }
+}

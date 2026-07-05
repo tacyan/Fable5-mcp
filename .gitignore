@@ -1,0 +1,38 @@
+# --- Rust ---
+/target/
+**/*.rs.bk
+*.pdb
+# Cargo.lock は「バイナリ（アプリ）」なのでコミットする（ライブラリなら無視する）
+
+# --- fable5-mcp runtime data（作業セッション・メモリの永続化先） ---
+.fable5/
+
+# --- Claude Code local settings（個人ローカル設定・ロックのみ無視。共有設定 .mcp.json はコミット対象） ---
+.claude/settings.local.json
+.claude/*.lock
+
+# --- Secrets / env ---
+.env
+.env.*
+*.pem
+*.key
+
+# --- OS junk ---
+.DS_Store
+.DS_Store?
+._*
+Thumbs.db
+Desktop.ini
+
+# --- Editors / IDEs ---
+.idea/
+.vscode/
+*.iml
+*.swp
+*.swo
+*~
+.history/
+
+# --- Logs / temp ---
+*.log
+*.tmp
