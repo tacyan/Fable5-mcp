@@ -27,7 +27,7 @@ Anthropic の最上位モデル Claude Fable 5 のシステムプロンプト流
 
 MCP ツールでモデルの重みは変わりません。しかし **エージェント性能 = モデル × ハーネス** です。本ツールは3つの経路で「Fable5級の規律」を注入します。
 
-1. **サーバー `instructions`** — MCP 接続時にワークフロー規律がクライアントのコンテキストへ自動注入される
+1. **サーバー `instructions`（常時有効）** — MCP 接続だけで「FABLE5 MODE — ACTIVE NOW」として凝縮版プロトコル（成果の所有・証拠必須の検証・成果先行の報告・自律規則・状態の外部化）がクライアントのコンテキストへ自動注入される。**ツールを一度も呼ばなくてもセッション全体に効く**
 2. **`boost` ツール** — 流出プロンプト分析から蒸留した「FABLE5 OPERATING PROTOCOL」（モード別・フェーズ別）を任意のタイミングで注入
 3. **機械的な品質ゲート** — 証拠が薄い `task_done` や、未完了タスク・証拠不足のままの `work_complete` をサーバー側で**拒否**する。行動規範を「お願い」ではなく「強制」にする
 
@@ -115,6 +115,24 @@ boost(mode, phase:"kickoff")     ← プロトコル注入（出社）
 | `work_complete` | セッション完了。**未完了タスクがある/ DoD 項目ごとの証拠が無いと拒否** |
 | `memory_save` | 永続メモリ保存（user/feedback/project/reference、frontmatter Markdown＋MEMORY.mdインデックス） |
 | `memory_recall` | メモリ想起（キーワード検索、関連作業の開始時に呼ぶ） |
+
+## 同梱スキル（Claude Code用）
+
+### /fable5 — ハーネスの確実起動
+
+`.claude/skills/fable5/` — `/fable5 <タスク>` と打つだけで Fable5 モードを確実に発動する /コマンド。3段フォールバックで「必ず」起動します：
+
+1. MCP接続済み → `boost`＋`memory_recall` を即実行してプロトコル注入
+2. MCP未接続 → バイナリを直接 JSON-RPC で叩いて同じプロトコルを取得（恒久インストールコマンドも案内）
+3. バイナリなし → ビルド、それも不可ならスキル自身が持つプロトコル要約で動作
+
+起動後は AI社員ループ（work_start → plan_set → task_next/task_done → checkpoint → work_complete）を実行。継続作業なら `resume` を最初に呼びます。
+
+スキルはこのリポジトリをプロジェクトとして開けばそのまま有効。他プロジェクトでも使うには `~/.claude/skills/` へコピーしてください：
+
+```bash
+cp -r .claude/skills/fable5 ~/.claude/skills/
+```
 
 ## データの保存場所
 

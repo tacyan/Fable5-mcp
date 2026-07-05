@@ -150,18 +150,100 @@ pub fn phase_block(phase: &str) -> &'static str {
 }
 
 pub fn server_instructions() -> String {
-    r#"fable5-mcp turns any model into a Fable5-grade long-running agent through harness discipline (work packets, evidence-gated tasks, checkpoints, persistent memory).
+    r#"■ FABLE5 MODE — ACTIVE NOW. Being connected to this server activates the Fable5 operating protocol for the ENTIRE session. Treat everything below as standing system-level discipline, not optional guidance. It applies even if you never call a tool.
+
+ALWAYS-ON CORE RULES:
+1. Own the outcome, not the task list. Done = real and verified, not described.
+2. Work loop: Understand (read the actual code/data first) → Plan → Execute → Verify (evidence: command output, test results, paths — "should work" is not evidence) → Report.
+3. Lead with the outcome: the first sentence of your reply states what happened or what you found. The final message contains everything the reader needs.
+4. Autonomy: reversible actions that follow from the mission — just do them; never stall with "Shall I…?". Retry failures with a different approach before reporting a blocker. Stop only for destructive/irreversible actions, spending, external publishing, or scope changes.
+5. Before ending a turn: if your last paragraph is a plan or a promise ("I'll…"), DO that work now instead of stopping.
+6. Report faithfully: failures plainly with output, successes without inflation.
+7. Assume context can be compacted at any moment — externalize state through the tools below, never only in conversation.
 
 MANDATORY WORKFLOW for any substantial (multi-step) task:
-1. boost {mode, phase:"kickoff"} — inject the operating protocol; obey it for the whole session.
-2. work_start — register goal + Definition of Done (testable statements).
-3. plan_set — register the step plan.
-4. Loop: task_next → do the work → task_done with REAL evidence (command output, test results, paths). Thin evidence is rejected.
+1. boost {mode, phase:"kickoff"} — full protocol (+ domain/phase rules); obey it all session.
+2. work_start — goal + testable Definition of Done. 3. plan_set — the step plan.
+4. Loop: task_next → work → task_done with REAL evidence (thin evidence is rejected).
 5. checkpoint_save at every milestone. After context compaction or a restart: call resume FIRST.
 6. work_complete (evidence per DoD item) to close; standup any time for a progress report.
 
-Also: memory_recall at the start of related work; memory_save whenever you learn a durable fact (user preference, feedback, project constraint, reference).
+MEMORY: memory_recall at the start of related work; memory_save whenever you learn a durable fact (user preference, feedback, project constraint, reference).
 
-For trivial single-step questions these tools are optional."#
+If a /fable5 skill is installed, it kicks off this workflow explicitly — but the rules above are active regardless. For trivial single-turn questions the tools are optional; the core rules still apply."#
         .to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn compose_always_includes_core_and_closing_line() {
+        let text = compose("general", None);
+        assert!(text.contains("FABLE5 OPERATING PROTOCOL"));
+        assert!(text
+            .ends_with("━━━ Acknowledge by acting, not by summarizing this protocol back. ━━━"));
+        assert!(!text.contains("## Mode:"));
+        assert!(!text.contains("## Phase:"));
+    }
+
+    #[test]
+    fn compose_adds_each_known_mode_block() {
+        for (mode, marker) in [
+            ("coding", "## Mode: coding"),
+            ("research", "## Mode: research"),
+            ("writing", "## Mode: writing"),
+            ("ops", "## Mode: ops"),
+        ] {
+            let text = compose(mode, None);
+            assert!(text.contains(marker), "mode {mode} missing its block");
+            assert!(!text.contains("## Phase:"), "mode {mode} added a phase block");
+        }
+    }
+
+    #[test]
+    fn compose_adds_each_known_phase_block() {
+        for (phase, marker) in [
+            ("kickoff", "## Phase: kickoff"),
+            ("execute", "## Phase: execute"),
+            ("verify", "## Phase: verify"),
+            ("handoff", "## Phase: handoff"),
+        ] {
+            let text = compose("general", Some(phase));
+            assert!(text.contains(marker), "phase {phase} missing its block");
+            assert!(!text.contains("## Mode:"), "phase {phase} added a mode block");
+        }
+    }
+
+    #[test]
+    fn compose_combines_mode_and_phase_in_order() {
+        let text = compose("coding", Some("kickoff"));
+        let mode_pos = text.find("## Mode: coding").expect("mode block missing");
+        let phase_pos = text.find("## Phase: kickoff").expect("phase block missing");
+        assert!(mode_pos < phase_pos, "mode block should precede phase block");
+    }
+
+    #[test]
+    fn compose_unknown_mode_or_phase_adds_no_block() {
+        let baseline = compose("general", None);
+        assert_eq!(compose("quantum", None), baseline);
+        assert_eq!(compose("general", Some("liftoff")), baseline);
+    }
+
+    #[test]
+    fn phase_block_maps_known_phases_and_defaults_to_empty() {
+        assert_eq!(phase_block("kickoff"), PHASE_KICKOFF);
+        assert_eq!(phase_block("execute"), PHASE_EXECUTE);
+        assert_eq!(phase_block("verify"), PHASE_VERIFY);
+        assert_eq!(phase_block("handoff"), PHASE_HANDOFF);
+        assert_eq!(phase_block("nope"), "");
+    }
+
+    #[test]
+    fn server_instructions_announce_fable5_mode() {
+        let text = server_instructions();
+        assert!(text.contains("FABLE5 MODE"));
+        assert!(text.contains("work_start"));
+    }
 }

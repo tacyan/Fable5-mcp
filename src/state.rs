@@ -199,3 +199,37 @@ pub fn recall_memories(query: Option<&str>) -> Vec<(String, String)> {
     }
     out
 }
+
+#[cfg(test)]
+mod tests {
+    use super::sanitize_name;
+
+    #[test]
+    fn sanitize_name_lowercases_ascii_and_hyphenates_spaces() {
+        assert_eq!(sanitize_name("Design Notes V2"), "design-notes-v2");
+    }
+
+    #[test]
+    fn sanitize_name_keeps_japanese_characters() {
+        assert_eq!(sanitize_name("日本語のメモ"), "日本語のメモ");
+        assert_eq!(sanitize_name("プロジェクト 設計"), "プロジェクト-設計");
+    }
+
+    #[test]
+    fn sanitize_name_collapses_symbol_runs_into_one_hyphen() {
+        assert_eq!(sanitize_name("foo -- bar__baz!!"), "foo-bar-baz");
+    }
+
+    #[test]
+    fn sanitize_name_trims_leading_and_trailing_separators() {
+        assert_eq!(sanitize_name("--hello world--"), "hello-world");
+    }
+
+    #[test]
+    fn sanitize_name_symbol_only_input_yields_empty_string() {
+        // The caller (save_memory) substitutes a timestamped fallback slug
+        // when the sanitized name comes back empty.
+        assert_eq!(sanitize_name("!!! ###"), "");
+        assert_eq!(sanitize_name(""), "");
+    }
+}
